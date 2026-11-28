@@ -12,8 +12,7 @@ you answer. Nothing leaves your machine, and it uses only Python's standard libr
 installer tick **"Add python.exe to PATH"** and keep **tcl/tk** selected (it is by default; the window
 needs it). The Microsoft Store version of Python is refused on purpose, because its path can change.
 
-Run these in PowerShell or Command Prompt. Replace `<repo-url>` with your repository's
-address and the folder `git clone` creates.
+Run these in PowerShell or Command Prompt. Replace `<repo-url>` with the URL of the InLoop repository.
 
 1. **Get the code.**
 
