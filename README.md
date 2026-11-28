@@ -210,7 +210,7 @@ in a banner and `hook-errors.log` (exception type and line only). It supersedes 
 
 Open uses `os.startfile` on the deep link, which succeeds whenever the `claude://` handler is
 registered even if the app ignores the link; Resume cmd is the fallback. The sound is the Windows
-"Asterisk" system sound, so it follows your system sound settings. 
+"Asterisk" system sound, so it follows your system sound settings.
 
 Look (part B): the Claude-desktop style with light and dark palettes. The theme button in the title strip (or
 Ctrl+T) cycles Auto (follows the Windows app theme, re-read every 250 ms), Light and Dark, and its tooltip names
