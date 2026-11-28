@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -299,6 +300,35 @@ class SequenceTests(HookBase):
         )
 
 
+class ConcurrentHookTests(HookBase):
+    """Hook events for one key must not lose fields during concurrent updates."""
+
+    def test_concurrent_pretool_and_permission_keep_tool_use_id(self) -> None:
+        for attempt in range(12):
+            self.dir = Path(self.tmp.name) / f"case-{attempt}"
+            gate = threading.Barrier(2)
+            permission = fx.permission_request(
+                tool_name="AskUserQuestion",
+                tool_input={"questions": [{"question": "Which database?"}]},
+            )
+            pretool = fx.pre_tool_use(tool_use_id=f"toolu_{attempt}")
+
+            def deliver(payload: dict[str, object]) -> None:
+                gate.wait()
+                hook.apply_event(payload, self.dir, self.now, lambda: CLAUDE)
+
+            threads = [
+                threading.Thread(target=deliver, args=(permission,)),
+                threading.Thread(target=deliver, args=(pretool,)),
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=3)
+                self.assertFalse(thread.is_alive(), "hook state lock deadlocked")
+            self.assertEqual(self.entries()[fx.SESSION]["tool_use_id"], f"toolu_{attempt}")
+
+
 class FreshPromptTests(HookBase):
     """Click-approvals fire no hook, so an old entry may be an approved earlier prompt."""
 
@@ -432,7 +462,7 @@ class KeyingTests(HookBase):
     def test_hostile_ids_stay_inside_entries_dir(self) -> None:
         """Path-traversal ids are hashed, so nothing is written outside entries/."""
         self.send(fx.permission_request(session_id="../../evil", agent_id="..\\x"))
-        names = [p.name for p in self.dir.rglob("*") if p.is_file()]
+        names = [p.name for p in (self.dir / "entries").glob("*.json")]
         self.assertEqual(len(names), 1)
         self.assertTrue(
             all(p.parent == self.dir / "entries" for p in self.dir.rglob("*.json"))

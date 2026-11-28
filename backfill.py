@@ -253,12 +253,6 @@ def run(
                 target = common.entries_dir(data_dir) / f"{key}.json"
                 if ledger.get(key, 0.0) >= stamp:
                     continue
-                if target.exists():
-                    # A hook already wrote it. Remember that, so a Dismiss (which deletes the
-                    # file) is not undone by the next rescan.
-                    ledger[key] = stamp
-                    dirty = True
-                    continue
                 tool = pending[0] if pending else None
                 entry: dict[str, object] = {
                     "v": common.SCHEMA_VERSION,
@@ -283,10 +277,17 @@ def run(
                 }
                 if pending:
                     entry["tool_name"], entry["tool_use_id"] = pending[0], pending[2]
-                common.atomic_write(target, json.dumps(entry, ensure_ascii=False))
-                ledger[key] = stamp
-                dirty = True
-                created += 1
+                with common.state_lock(data_dir):
+                    if target.exists():
+                        # A hook already wrote it. Remember that, so a Dismiss (which deletes
+                        # the file) is not undone by the next rescan.
+                        ledger[key] = stamp
+                        dirty = True
+                        continue
+                    common.atomic_write(target, json.dumps(entry, ensure_ascii=False))
+                    ledger[key] = stamp
+                    dirty = True
+                    created += 1
             except (
                 Exception
             ) as exc:  # noqa: BLE001  one bad session must not stop the rest

@@ -133,17 +133,18 @@ class Board:
 
     def dismiss(self, item_id: str) -> bool:
         """Delete the entry and tombstone its prompt; False when unknown."""
-        item = self.find(item_id)
-        if item is None:
-            return False
-        folder = common.entries_dir(self.data_dir)
-        (folder / f"{item.id}.json").unlink(missing_ok=True)
-        prompt_id = item.entry.get("prompt_id")
-        if prompt_id:  # a null prompt_id has nothing to suppress with: no tombstone
-            common.write_tombstone(
-                self.data_dir, common.tombstone_key(item.id, prompt_id), self.clock()
-            )
-        return True
+        with common.state_lock(self.data_dir):
+            item = self.find(item_id)
+            if item is None:
+                return False
+            folder = common.entries_dir(self.data_dir)
+            (folder / f"{item.id}.json").unlink(missing_ok=True)
+            prompt_id = item.entry.get("prompt_id")
+            if prompt_id:  # a null prompt_id has nothing to suppress with: no tombstone
+                common.write_tombstone(
+                    self.data_dir, common.tombstone_key(item.id, prompt_id), self.clock()
+                )
+            return True
 
     def open(self, item_id: str) -> bool:
         """Open the session through the validated deep link; False on any failure."""

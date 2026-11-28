@@ -1,7 +1,7 @@
 # Attention board contract (v1)
 
 Written by `hook.py`, read by the server chunk. Evidence: `probe.jsonl` of 2026-11-21 (partial;
-the owner waived the full probe pass, see DECISIONS.md Tooling). Fixtures are built from the key
+the full probe pass was waived). Fixtures are built from the key
 sets observed there; anything not observed is a `provisional_*` fixture with a conservative rule.
 
 ## Data directory
@@ -20,6 +20,8 @@ is MSIX-packaged and redirects writes under `%LOCALAPPDATA%` into
 - `resolved/<session_id>[.<agent_id>].<prompt_id>`: tombstone `{ts}`, life 30 s, expired ones are
   pruned on the next tombstone write.
 - `hook-errors.log`: capped at 64 KB; `time ExcType line N event Name`, never `str(exc)`.
+- `locks/state.lock`: cross-process mutation lock; the file remains present so writers share a
+  stable lock target.
 - `bin/attention-board-<hash>/`: copy of the hook the settings point at.
 
 ## Entry
@@ -108,7 +110,15 @@ first non-empty plan line without `#`; other and MCP tools the tool name only.
 
 Stdout and stderr are byte-empty and the exit code is 0 on every path (malformed, empty, non-dict,
 over 1 MB, non-UTF-8, unwritable data dir). Writes are atomic (temp file plus `os.replace`, 3 tries
-20 ms apart on `PermissionError`).
+20 ms apart on `PermissionError`). Hook event read-modify-write operations share a cross-process
+lock with backfill creation and dismissals, preventing concurrent writers from overwriting a newer
+entry or losing `tool_use_id`.
+
+The automated suite exercises saved payload fixtures and synthetic transcript cases; it does not
+establish that every installed Claude Code hook fires or that every current Claude Code version
+emits the same payload. A low-cost `claude --print` smoke attempt did not produce an isolated probe
+record, so actual hook delivery in print mode remains unverified. Scheduled-task sessions,
+subagent payload variations, and permission-mode behavior remain open questions above.
 
 ## Open questions (unproven, handled conservatively)
 
@@ -121,10 +131,8 @@ over 1 MB, non-UTF-8, unwritable data dir). Writes are atomic (temp file plus `o
 - Resolved: `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude-code-sessions` is the real path
   (verified not MSIX-redirected).
 
-## Known limitations (accepted)
+## Known limitations
 
-- Read-modify-write on entries is unlocked: two hooks racing can drop a `tool_use_id`, so the
-  server must tolerate a missing one (fall back to `tool_name` plus `ts`).
 - `git_branch` does not resolve a relative `gitdir:` pointer; `branch` is then null.
 - `find_claude_ancestor` takes the nearest `claude`/`Claude`/`node` ancestor, which can be loose.
 - Secret masking does not catch attached-value flags such as `-pSECRET`.

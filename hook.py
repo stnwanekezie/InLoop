@@ -230,7 +230,7 @@ def _on_stop_question(
         )
 
 
-def apply_event(
+def _apply_event_unlocked(
     payload: dict[str, object],
     data_dir: Path,
     now: float,
@@ -263,6 +263,17 @@ def apply_event(
             _clear(data_dir, key, now)
     elif event == common.HookEvent.SESSION_END:
         _clear_session(data_dir, common.entry_key(session_id), now)
+
+
+def apply_event(
+    payload: dict[str, object],
+    data_dir: Path,
+    now: float,
+    ancestor: Ancestor | None = None,
+) -> None:
+    """Apply one event while excluding concurrent hook and app state mutations."""
+    with common.state_lock(data_dir):
+        _apply_event_unlocked(payload, data_dir, now, ancestor)
 
 
 def _data_dir_arg(argv: list[str]) -> str | None:

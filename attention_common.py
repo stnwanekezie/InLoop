@@ -7,17 +7,53 @@ happen at call time behind ``sys.platform == "win32"`` so the module imports on 
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
 import re
 import secrets
 import sys
+import threading
 import time
 import unicodedata
 from enum import StrEnum
 from collections.abc import Callable, Mapping
 from pathlib import Path
+
+_STATE_THREAD_LOCK = threading.RLock()
+
+
+@contextlib.contextmanager
+def state_lock(data_dir: Path):
+    """Serialize entry mutations across hook, backfill, and server processes."""
+    with _STATE_THREAD_LOCK:
+        lock_dir = data_dir / "locks"
+        lock_dir.mkdir(parents=True, exist_ok=True)
+        path = lock_dir / "state.lock"
+        with path.open("a+b") as fh:
+            if os.name == "nt":
+                import msvcrt
+
+                fh.seek(0)
+                if not fh.read(1):
+                    fh.write(b"0")
+                    fh.flush()
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+                try:
+                    yield
+                finally:
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 DATA_ENV = "CLAUDE_ATTENTION_DIR"
 # Home, not AppData: the desktop app is MSIX-packaged and redirects hook writes under
