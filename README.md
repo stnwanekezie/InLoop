@@ -12,18 +12,16 @@ you answer. Nothing leaves your machine, and it uses only Python's standard libr
 installer tick **"Add python.exe to PATH"** and keep **tcl/tk** selected (it is by default; the window
 needs it). The Microsoft Store version of Python is refused on purpose, because its path can change.
 
-Run these in PowerShell or Command Prompt. Replace `<repo-url>` and `<repo-folder>` with your repo's
+Run these in PowerShell or Command Prompt. Replace `<repo-url>` with your repository's
 address and the folder `git clone` creates.
 
 1. **Get the code.**
 
    ```
    git clone <repo-url>
-   cd <repo-folder>
+   cd InLoop
    ```
 
-   (If this tool lives in a repo of its own, `cd <repo-folder>` is enough: you want the folder that
-   contains `install.py`.)
 
 2. **Preview the install.** This prints what would change and writes nothing:
 
