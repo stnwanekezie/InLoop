@@ -1,0 +1,10 @@
+{
+  "_source": "probe.jsonl 2026-11-21 (partial evidence; owner waived the full probe pass)",
+  "PermissionRequest": ["cwd", "effort", "hook_event_name", "permission_mode", "permission_suggestions", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "transcript_path"],
+  "Notification": ["cwd", "hook_event_name", "message", "notification_type", "prompt_id", "scratchpad_dir", "session_id", "transcript_path"],
+  "PreToolUse": ["cwd", "effort", "hook_event_name", "permission_mode", "prompt_id", "scratchpad_dir", "session_id", "tool_input", "tool_name", "tool_use_id", "transcript_path"],
+  "UserPromptSubmit": ["cwd", "hook_event_name", "permission_mode", "prompt", "prompt_id", "scratchpad_dir", "session_id", "transcript_path"],
+  "Stop": ["background_tasks", "cwd", "effort", "hook_event_name", "last_assistant_message", "permission_mode", "prompt_id", "scratchpad_dir", "session_crons", "session_id", "stop_hook_active", "transcript_path"],
+  "StopMinimal": ["hook_event_name", "session_id"],
+  "SubagentStop": ["agent_id", "agent_transcript_path", "agent_type", "background_tasks", "cwd", "effort", "hook_event_name", "last_assistant_message", "permission_mode", "prompt_id", "scratchpad_dir", "session_crons", "session_id", "stop_hook_active", "transcript_path"]
+}
