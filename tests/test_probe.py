@@ -44,7 +44,9 @@ class ProbeTests(unittest.TestCase):
             "tool_use_id": "tu1",
             "message": "secret sk-123",
             "tool_input": {"command": "echo hunter2"},
+            "cwd": str(Path(self.tmp.name) / "private-project"),
             "transcript_path": str(transcript),
+            "agent_transcript_path": str(transcript),
         }
         self.assertEqual(
             probe.main(["p", "Notification"], json.dumps(payload).encode()), 0
@@ -57,6 +59,10 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(row["message_len"], len("secret sk-123"))
         self.assertNotIn("hunter2", json.dumps(row))
         self.assertNotIn("sk-123", json.dumps(row))
+        self.assertNotIn(str(Path(self.tmp.name)), json.dumps(row))
+        self.assertNotIn("cwd", row)
+        self.assertNotIn("transcript_path", row)
+        self.assertNotIn("agent_transcript_path", row)
 
     def test_bad_payloads_exit_zero(self) -> None:
         """Invalid, empty, non-object and non-UTF-8 payloads are tolerated."""

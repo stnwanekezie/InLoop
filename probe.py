@@ -30,8 +30,6 @@ SAFE_FIELDS = (
     "agent_type",
     "permission_mode",
     "stop_hook_active",
-    "transcript_path",
-    "agent_transcript_path",
 )
 
 
@@ -61,7 +59,6 @@ def build_row(label: str, payload: dict[str, object]) -> dict[str, object]:
         "ts": round(time.time(), 3),
         "label": label,
         "keys": sorted(payload),
-        "cwd": payload.get("cwd"),
         "pid": os.getpid(),
         "ppid": os.getppid(),
         "message_len": len(message) if isinstance(message, str) else None,
